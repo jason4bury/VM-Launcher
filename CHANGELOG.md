@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with versions numbered
+`<major>.<minor>` and a two-digit minor (v1.00, v1.01 ... v1.10) to match the release folder names.
+
+## [Unreleased]
+
+## [1.00] - 2026-12-01
+First release.
+
+### Added
+- VirtualBox, VMware Workstation and Hyper-V machines in one list with state, system, memory, processors and snapshots, kept up to date.
+- Show all, running, or one program's; find with Clear.
+- Start (in a window or in the background), shut down, turn off, pause and resume, save state / suspend.
+- Snapshots: list, take, go back to one.
+- Open in the machine's own program, show its folder; extra folders of VMware machines (add and remove).
+- Remembers the window's size and place; light and dark looks, Help and an About box.

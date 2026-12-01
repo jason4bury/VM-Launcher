@@ -1,0 +1,21 @@
+{
+  "AppName": "VM Launcher",
+  "EntryScript": "src\\VM-Launcher.ps1",
+  "Icon": "assets\\VM-Launcher.ico",
+  "Side": "Home",
+  "Description": "PowerShell/WPF tool for starting and managing virtual machines",
+  "RequireAdmin": false,
+  "Release": {
+    "Files": {
+      "VM-Launcher.ps1": "src\\VM-Launcher.ps1",
+      "New-VMLauncherShortcut.ps1": "src\\New-VMLauncherShortcut.ps1",
+      "VM Launcher.cmd": "release\\VM Launcher.cmd",
+      "assets\\VM-Launcher.ico": "assets\\VM-Launcher.ico",
+      "assets\\VM-Launcher.png": "assets\\VM-Launcher.png",
+      "README.md": "README.md",
+      "CHANGELOG.md": "CHANGELOG.md",
+      "LICENSE": "LICENSE"
+    },
+    "Shortcut": "New-VMLauncherShortcut.ps1"
+  }
+}
