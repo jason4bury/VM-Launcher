@@ -13,7 +13,7 @@ Your VirtualBox, VMware and Hyper-V virtual machines in one list: start, stop an
 VM Launcher is a PowerShell/WPF tool that shows every virtual machine on your PC, from VirtualBox, VMware Workstation and Hyper-V, in one list. It works through each program's own tools (`VBoxManage`, `vmrun`, Hyper-V's PowerShell commands), so the machines stay exactly as those programs keep them.
 
 - **One list**: name, program, system (such as Windows 11, 64-bit), memory, processors, snapshots, and what each is doing (Running, Paused, Saved or Suspended, Off), kept up to date every few seconds.
-- **Show** all, just the running ones, or one program's; **Find** by name, with **Clear**.
+- **A tab for each program** (VirtualBox, VMware, Hyper-V) with how many machines it has; **All** shows them under a heading for each program. **Show** all or just the running ones; **Find** by name, with **Clear**.
 - **Start** in a window or **Start in background** (no window, for servers); **Shut down** properly, **Turn off** (asks first), **Pause** and **Resume**, **Save state** (Suspend in VMware).
 - **Snapshots**: see a machine's snapshots, **Take snapshot...** with a name, and **Go back to it** (asks first).
 - **Open in VirtualBox / VMware / Hyper-V Manager** and **Show folder**.

@@ -554,7 +554,7 @@ VM Launcher shows your virtual machines from VirtualBox, VMware Workstation and 
 
 THE LIST
 Every machine shows its name, which program it belongs to, its system (such as Windows 11, 64-bit), memory, processors, snapshots, and what it's doing now: Running (green), Paused (amber), Saved or Suspended (blue: it carries on from where it was when started), or Off. The list is kept up to date every few seconds.
-Show picks All, Running, or one program's machines. Find shows only the machines with all the words you type; Clear empties it.
+Each program has a tab of its own (VirtualBox, VMware, Hyper-V), with how many machines it has; All shows every machine under a heading for each program. Show picks All or Running only. Find shows only the machines with all the words you type; Clear empties it.
 
 STARTING AND STOPPING
 Start opens the machine in its own window. Start in background runs it without a window (VirtualBox and VMware), handy for a server you reach over the network.
@@ -829,6 +829,7 @@ $script:ProviderScript = {
 #  The list, kept up to date in the background
 # ---------------------------------------------------------------------------
 $script:Machines = New-Object 'System.Collections.ObjectModel.ObservableCollection[VmlCore.Machine]'
+$script:Tab = ''   # the program tab showing ('' = All)
 $script:PlatformColours = @{ 'VirtualBox' = '#2F7BD8'; 'VMware' = '#6C9A2F'; 'Hyper-V' = '#8A55C9' }
 
 function Get-Folders { return @($script:Settings.Folders | Where-Object { $_ }) }
@@ -880,10 +881,44 @@ function Update-Listing {
     Show-Detail -KeepSnapshots
 }
 
+function Update-Tabs {
+    <# All, then a tab for each program that has machines (or is installed). #>
+    $ui = $script:UI
+    $f = $script:Found
+    $tabs = @([pscustomobject]@{ Key = ''; Name = 'All'; Count = $script:Machines.Count; Brush = (Get-Brush 'Soft') })
+    foreach ($p in 'VirtualBox', 'VMware', 'Hyper-V') {
+        $n = @($script:Machines | Where-Object { $_.Platform -eq $p }).Count
+        $installed = $f -and $(switch ($p) { 'VirtualBox' { $f.VirtualBox } 'VMware' { $f.VMware } default { $f.HyperV } })
+        if ($n -or $installed) { $tabs += [pscustomobject]@{ Key = $p; Name = $p; Count = $n; Brush = $script:BrushConv.ConvertFromString($script:PlatformColours[$p]) } }
+    }
+    # Only rebuilt when something changed, so the tabs don't flicker every few seconds.
+    $sig = ($tabs | ForEach-Object { "$($_.Key)=$($_.Count)" }) -join ';'
+    if ($sig -eq $script:TabSig) { return }
+    $script:TabSig = $sig
+    $script:TabsLoading = $true
+    $ui.LstTabs.ItemsSource = $tabs
+    $again = @($tabs | Where-Object { $_.Key -eq $script:Tab })[0]
+    if (-not $again) { $script:Tab = ''; $again = $tabs[0] }
+    $ui.LstTabs.SelectedItem = $again
+    $script:TabsLoading = $false
+}
+
+function Set-View {
+    <# All: a heading for each program; a program's tab: just its machines. #>
+    $view = [Windows.Data.CollectionViewSource]::GetDefaultView($script:Machines)
+    $view.GroupDescriptions.Clear(); $view.SortDescriptions.Clear()
+    if (-not $script:Tab) {
+        $view.GroupDescriptions.Add((New-Object Windows.Data.PropertyGroupDescription 'Platform'))
+        $view.SortDescriptions.Add((New-Object ComponentModel.SortDescription 'Platform', 'Ascending'))
+    }
+    $view.SortDescriptions.Add((New-Object ComponentModel.SortDescription 'Name', 'Ascending'))
+}
+
 function Show-Machines {
     $ui = $script:UI
+    Update-Tabs
     $view = [Windows.Data.CollectionViewSource]::GetDefaultView($script:Machines)
-    if (-not $view.SortDescriptions.Count) { $view.SortDescriptions.Add((New-Object ComponentModel.SortDescription 'Name', 'Ascending')) }
+    if (-not $view.SortDescriptions.Count) { Set-View }
     $view.Refresh()
     $all = @($script:Machines)
     $run = @($all | Where-Object { $_.IsRunning }).Count
@@ -1081,11 +1116,38 @@ STYLES
 
       <!-- Machines -->
       <DockPanel>
+        <ListBox x:Name="LstTabs" DockPanel.Dock="Top" BorderThickness="0" Background="Transparent" Margin="0,0,0,8" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ListBox.ItemsPanel>
+          <ListBox.ItemContainerStyle>
+            <Style TargetType="ListBoxItem">
+              <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="{Ink}"/><Setter Property="FontSize" Value="15"/>
+              <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
+                <Border x:Name="P" Background="Transparent" CornerRadius="6" Padding="10,5,10,3" Margin="0,0,6,4">
+                  <StackPanel>
+                    <ContentPresenter Margin="0,0,0,4"/>
+                    <Border x:Name="U" Height="3" CornerRadius="2" Background="Transparent"/>
+                  </StackPanel>
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="P" Property="Background" Value="{Hover}"/></Trigger>
+                  <Trigger Property="IsSelected" Value="True"><Setter Property="FontWeight" Value="SemiBold"/><Setter TargetName="U" Property="Background" Value="{Accent}"/><Setter TargetName="P" Property="Background" Value="{Card}"/></Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate></Setter.Value></Setter>
+            </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBox.ItemTemplate><DataTemplate>
+            <StackPanel Orientation="Horizontal">
+              <Ellipse Width="9" Height="9" Fill="{Binding Brush}" VerticalAlignment="Center" Margin="0,1,8,0"/>
+              <TextBlock Text="{Binding Name}"/>
+              <TextBlock Text="{Binding Count}" FontSize="12" FontWeight="Normal" Foreground="{Ink}" Opacity="0.7" VerticalAlignment="Center" Margin="6,1,0,0"/>
+            </StackPanel>
+          </DataTemplate></ListBox.ItemTemplate>
+        </ListBox>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
             <TextBlock Text="Show" Foreground="{Soft}" VerticalAlignment="Center" Margin="12,0,8,0"/>
             <ComboBox x:Name="CmbShow" Width="140" Margin="0" SelectedIndex="0">
-              <ComboBoxItem Content="All"/><ComboBoxItem Content="Running"/><ComboBoxItem Content="VirtualBox"/><ComboBoxItem Content="VMware"/><ComboBoxItem Content="Hyper-V"/>
+              <ComboBoxItem Content="All"/><ComboBoxItem Content="Running only"/>
             </ComboBox>
           </StackPanel>
           <Button x:Name="BtnClearFind" DockPanel.Dock="Right" Content="Clear" Style="{StaticResource Small}" Margin="8,0,0,0" VerticalAlignment="Center" IsEnabled="False" ToolTip="Empty the find box"/>
@@ -1125,6 +1187,20 @@ STYLES
           <Grid>
             <TextBlock x:Name="TxtNoMachines" Foreground="{Soft}" TextWrapping="Wrap" Margin="10,8"/>
             <ListBox x:Name="LstMachines" BorderThickness="0" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.GroupStyle>
+                <GroupStyle>
+                  <GroupStyle.HeaderTemplate>
+                    <DataTemplate>
+                      <Border BorderBrush="{Line}" BorderThickness="0,0,0,1" Margin="4,12,4,6" Padding="2,0,0,6">
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="{Binding Name}" Foreground="{Ink}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
+                          <TextBlock Text="{Binding ItemCount, StringFormat='({0})'}" Foreground="{Ink}" Opacity="0.7" FontSize="12" VerticalAlignment="Center" Margin="6,1,0,0"/>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </GroupStyle.HeaderTemplate>
+                </GroupStyle>
+              </ListBox.GroupStyle>
               <ListBox.ItemTemplate><DataTemplate>
                 <DockPanel>
                   <Border DockPanel.Dock="Left" Background="{Binding PlatformBrush}" CornerRadius="6" Width="40" Height="40" Margin="2,0,12,0" VerticalAlignment="Center">
@@ -1240,7 +1316,7 @@ try {
     $icon = Get-AssetImage 'VM-Launcher.ico'
     if ($icon) { $window.Icon = $icon }
     $ui = @{}
-    foreach ($n in 'ImgLogo', 'TxtSummary', 'TxtPrograms', 'BtnRefresh', 'BtnLook', 'BtnHelp', 'BtnAbout', 'TxtStatus', 'CmbShow', 'BtnClearFind', 'TxtFind', 'TxtFindHint',
+    foreach ($n in 'ImgLogo', 'TxtSummary', 'TxtPrograms', 'BtnRefresh', 'BtnLook', 'BtnHelp', 'BtnAbout', 'TxtStatus', 'CmbShow', 'LstTabs', 'BtnClearFind', 'TxtFind', 'TxtFindHint',
                    'WorkPanel', 'WorkLabel', 'BtnAddFolder', 'BtnRemoveFolder', 'TxtNoFolders', 'LstFolders', 'TxtNoMachines', 'LstMachines', 'TxtPick', 'DetailPanel', 'TxtFacts',
                    'BtnStart', 'BtnStartHidden', 'BtnShutdown', 'BtnTurnOff', 'BtnPause', 'BtnSave', 'TxtNoSnapshots', 'LstSnapshots', 'BtnSnapshot', 'BtnRestore',
                    'BtnOpenProgram', 'BtnShowFolder') { $ui[$n] = $window.FindName($n) }
@@ -1261,10 +1337,8 @@ try {
         param($m)
         switch ($script:UI.CmbShow.SelectedIndex) {
             1 { if (-not $m.IsRunning) { return $false } }
-            2 { if ($m.Platform -ne 'VirtualBox') { return $false } }
-            3 { if ($m.Platform -ne 'VMware') { return $false } }
-            4 { if ($m.Platform -ne 'Hyper-V') { return $false } }
         }
+        if ($script:Tab -and $m.Platform -ne $script:Tab) { return $false }
         $q = $script:UI.TxtFind.Text.Trim().ToLowerInvariant()
         if (-not $q) { return $true }
         $all = "$($m.Name) $($m.Platform) $($m.Os) $($m.Folder)".ToLowerInvariant()
@@ -1287,6 +1361,11 @@ try {
     $ui.BtnClearFind.Add_Click({ $ui.TxtFind.Text = ''; $ui.TxtFind.Focus() | Out-Null })
     $ui.TxtFind.Add_TextChanged({ $ui.BtnClearFind.IsEnabled = [bool]$ui.TxtFind.Text; $ui.TxtFindHint.Visibility = if ($ui.TxtFind.Text) { 'Collapsed' } else { 'Visible' }; [Windows.Data.CollectionViewSource]::GetDefaultView($script:Machines).Refresh() })
     $ui.CmbShow.Add_SelectionChanged({ if ($script:UI) { [Windows.Data.CollectionViewSource]::GetDefaultView($script:Machines).Refresh() } })
+    $ui.LstTabs.Add_SelectionChanged({
+        if ($script:TabsLoading -or -not $ui.LstTabs.SelectedItem) { return }
+        $script:Tab = $ui.LstTabs.SelectedItem.Key
+        Set-View; [Windows.Data.CollectionViewSource]::GetDefaultView($script:Machines).Refresh()
+    })
     $ui.LstMachines.Add_SelectionChanged({ Invoke-Safely { Show-Detail } })
     $ui.LstMachines.Add_MouseDoubleClick({ Invoke-Safely { $m = $ui.LstMachines.SelectedItem; if ($m -and -not $m.IsRunning) { Invoke-Action 'Start' } } })
     $ui.LstSnapshots.Add_SelectionChanged({ Update-Buttons })

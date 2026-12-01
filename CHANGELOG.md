@@ -11,7 +11,7 @@ First release.
 
 ### Added
 - VirtualBox, VMware Workstation and Hyper-V machines in one list with state, system, memory, processors and snapshots, kept up to date.
-- Show all, running, or one program's; find with Clear.
+- A tab for each program (and All, with a heading for each); show all or running only; find with Clear.
 - Start (in a window or in the background), shut down, turn off, pause and resume, save state / suspend.
 - Snapshots: list, take, go back to one.
 - Open in the machine's own program, show its folder; extra folders of VMware machines (add and remove).
