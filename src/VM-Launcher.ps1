@@ -1327,9 +1327,9 @@ try {
     $script:ListTimer.Interval = [TimeSpan]::FromMilliseconds(250); $script:ListTimer.Add_Tick({ Invoke-Safely { Update-Listing } })
     $script:ActionTimer = New-Object Windows.Threading.DispatcherTimer
     $script:ActionTimer.Interval = [TimeSpan]::FromMilliseconds(300); $script:ActionTimer.Add_Tick({ Invoke-Safely { Update-MachineAction } })
-    # Every few seconds the states are read again, so a machine shut down from inside shows as Off.
+    # Every few seconds the states are read again (even while another window is in front), so a machine stopped in VirtualBox or VMware, or shut down from inside, shows as Off.
     $script:PollTimer = New-Object Windows.Threading.DispatcherTimer
-    $script:PollTimer.Interval = [TimeSpan]::FromSeconds(6); $script:PollTimer.Add_Tick({ if (-not $script:ActionJob -and $window.IsActive) { Invoke-Safely { Start-Listing -Quiet } } })
+    $script:PollTimer.Interval = [TimeSpan]::FromSeconds(6); $script:PollTimer.Add_Tick({ if (-not $script:ActionJob -and $window.WindowState -ne 'Minimized') { Invoke-Safely { Start-Listing -Quiet } } })
 
     $ui.LstMachines.ItemsSource = $script:Machines
     $view = [Windows.Data.CollectionViewSource]::GetDefaultView($script:Machines)
@@ -1384,6 +1384,8 @@ try {
     $ui.LstFolders.Add_SelectionChanged({ $ui.BtnRemoveFolder.IsEnabled = [bool]$ui.LstFolders.SelectedItem })
 
     $window.Add_ContentRendered({ Invoke-Safely { Show-Folders; Update-Buttons; Start-Listing; $script:PollTimer.Start() } })
+    # Coming back to the window (from VirtualBox, say): read the states straight away.
+    $window.Add_Activated({ if ($script:UI -and -not $script:ActionJob) { Invoke-Safely { Start-Listing -Quiet } } })
     $window.Add_Closing({ param($s, $e)
         $script:PollTimer.Stop()
         $b = $window.RestoreBounds
