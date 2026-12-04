@@ -26,7 +26,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "VM Launcher v<version>".
 $script:AppName     = 'VM Launcher'
-$script:AppVersion  = '1.00'
+$script:AppVersion  = '1.01'
 $script:Description = 'PowerShell/WPF tool for starting and managing virtual machines'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/VM-Launcher'
@@ -553,7 +553,7 @@ WHAT IT DOES
 VM Launcher shows your virtual machines from VirtualBox, VMware Workstation and Hyper-V in one list, so you can start and stop them, and take snapshots, without opening each program. It uses each program's own tools (VBoxManage, vmrun, Hyper-V's PowerShell commands), so the machines stay exactly as those programs keep them.
 
 THE LIST
-Every machine shows its name, which program it belongs to, its system (such as Windows 11, 64-bit), memory, processors, snapshots, and what it's doing now: Running (green), Paused (amber), Saved or Suspended (blue: it carries on from where it was when started), or Off. The list is kept up to date every few seconds.
+Every machine shows its name, which program it belongs to, its system (such as Windows 11, 64-bit), memory, processors, snapshots, and what it's doing now: Running (green), Paused (amber), Saved or Suspended (blue: it carries on from where it was when started), or Off. The list is kept up to date every few seconds; Look again asks the programs for their machines straight away (after adding a machine, say).
 Each program has a tab of its own (VirtualBox, VMware, Hyper-V), with how many machines it has; All shows every machine under a heading for each program. Show picks All or Running only. Find shows only the machines with all the words you type; Clear empties it.
 
 STARTING AND STOPPING
