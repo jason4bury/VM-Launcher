@@ -22,7 +22,7 @@ VM Launcher is a PowerShell/WPF tool that shows every virtual machine on your PC
 
 ## 🖼️ Screenshots
 
-![VM Launcher](docs/screenshots/main-window.png)
+![VM Launcher with six made-up machines, one picked to show its buttons and snapshots](docs/screenshots/main-window.png)
 
 ## 📋 Requirements
 
