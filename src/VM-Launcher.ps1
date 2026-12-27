@@ -26,7 +26,7 @@ $ErrorActionPreference = 'Stop'
 # The version lives here and in CHANGELOG.md; Build.cmd stops if they disagree.
 # Two-digit minor: 1.00, 1.01 ... 1.10. The release folder is "VM Launcher v<version>".
 $script:AppName     = 'VM Launcher'
-$script:AppVersion  = '1.04'
+$script:AppVersion  = '1.05'
 $script:Description = 'PowerShell/WPF tool for starting and managing virtual machines'
 $script:Copyright   = 'Copyright (c) 2026 Jason Rhodes'
 $script:RepoUrl     = 'https://github.com/jason4bury/VM-Launcher'
@@ -702,52 +702,114 @@ function Show-About {
 #  Help
 # ---------------------------------------------------------------------------
 $script:HelpText = @'
-WHAT IT DOES
+=== Getting started
+## What it does
 VM Launcher shows your virtual machines from VirtualBox, VMware Workstation and Hyper-V in one list, so you can start and stop them, and take snapshots, without opening each program. It uses each program's own tools (VBoxManage, vmrun, Hyper-V's PowerShell commands), so the machines stay exactly as those programs keep them.
-
-THE LIST
-Every machine shows its name, which program it belongs to, its system (such as Windows 11, 64-bit), memory, processors, snapshots, and what it's doing now: Running (green), Paused (amber), Saved or Suspended (blue: it carries on from where it was when started), or Off. The list is kept up to date every few seconds; Look again asks the programs for their machines straight away (after adding a machine, say).
+## The list
+Every machine shows its name, which program it belongs to, its system (such as Windows 11, 64-bit), memory, processors, snapshots, and what it's doing now:
+- Running (green).
+- Paused (amber).
+- Saved or Suspended (blue: it carries on from where it was when started).
+- Off.
+The list is kept up to date every few seconds; Look again asks the programs for their machines straight away (after adding a machine, say).
 Each program has a tab of its own (VirtualBox, VMware, Hyper-V), with how many machines it has; All shows every machine under a heading for each program. Show picks All or Running only. Find shows only the machines with all the words you type; Clear empties it.
 
-STARTING AND STOPPING
-Start opens the machine in its own window. Start in background runs it without a window (VirtualBox and VMware), handy for a server you reach over the network.
-Shut down asks the system inside to shut down properly, as if you'd pressed the power button. Turn off cuts the power straight away: anything unsaved inside is lost, so you're asked first.
-Pause freezes it where it is (Resume carries on). Save state puts it away with everything as it is (VMware calls this Suspend), so the next Start carries on from there.
+=== Using machines
+## Starting and stopping
+- Start opens the machine in its own window. Start in background runs it without a window (VirtualBox and VMware), handy for a server you reach over the network.
+- Shut down asks the system inside to shut down properly, as if you'd pressed the power button.
+- Turn off cuts the power straight away: anything unsaved inside is lost, so you're asked first.
+- Pause freezes it where it is (Resume carries on).
+- Save state puts it away with everything as it is (VMware calls this Suspend), so the next Start carries on from there.
+## Snapshots
+A snapshot keeps the machine exactly as it is now, so you can go back to it later (before trying an update, say). Pick a machine to see its snapshots on the right.
+- Take snapshot... asks for a name.
+- Go back to it returns the machine to the snapshot you pick; anything since is lost, so you're asked first. VirtualBox only goes back while the machine is off or saved.
 
-SNAPSHOTS
-A snapshot keeps the machine exactly as it is now, so you can go back to it later (before trying an update, say). Pick a machine to see its snapshots on the right. Take snapshot... asks for a name. Go back to it returns the machine to the snapshot you pick; anything since is lost, so you're asked first. VirtualBox only goes back while the machine is off or saved.
-
-FINDING MACHINES
-VirtualBox machines are the ones VirtualBox has registered. VMware machines are the ones in VMware Workstation's library; Add folder... adds a folder whose VMware machines (.vmx files) aren't in it, and Remove folder takes it off the list again (the machines aren't touched). Hyper-V machines are listed when Hyper-V is turned on in Windows; managing them needs administrator rights, so start VM Launcher as administrator (or be in the Hyper-V Administrators group) to use them.
+=== More
+## Finding machines
+- VirtualBox machines are the ones VirtualBox has registered.
+- VMware machines are the ones in VMware Workstation's library; Add folder... adds a folder whose VMware machines (.vmx files) aren't in it, and Remove folder takes it off the list again (the machines aren't touched).
+- Hyper-V machines are listed when Hyper-V is turned on in Windows; managing them needs administrator rights, so start VM Launcher as administrator (or be in the Hyper-V Administrators group) to use them.
 Open in VirtualBox (or VMware) opens the machine's own program, for settings VM Launcher doesn't change. Show folder opens the folder the machine's files are in.
-
-LOOK
+## Look
 The Look button switches between Light, Dark and the same as Windows, from the next start.
 '@
 
 function Show-Help {
+    <# Help, one page per topic (buttons along the top). -Topic opens a page, such as More. #>
+    param([string]$Topic = 'Getting started', $Owner = $script:Window)
     $x = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="680" Height="620" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
-        FontFamily="Segoe UI" FontSize="13.5" Background="{Card}" Foreground="{Ink}">
+        Width="1100" Height="880" ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        FontFamily="Segoe UI" FontSize="14.5" Background="{Card}" Foreground="{Ink}">
   <Window.Resources>
 STYLES
   </Window.Resources>
-  <DockPanel Margin="22,18,22,16">
+  <DockPanel Margin="24,18,24,16">
+    <WrapPanel x:Name="HelpTabs" DockPanel.Dock="Top" Margin="0,0,0,14"/>
     <Button x:Name="HelpClose" DockPanel.Dock="Bottom" Content="Close" HorizontalAlignment="Right" MinWidth="80" Margin="0,14,0,0" IsCancel="True" IsDefault="True"/>
-    <ScrollViewer VerticalScrollBarVisibility="Auto"><TextBlock x:Name="HelpText" TextWrapping="Wrap" LineHeight="21" Margin="0,0,10,0"/></ScrollViewer>
+    <Border BorderBrush="{Line}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+      <ScrollViewer x:Name="HelpScroll" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="HelpHost" Margin="0,0,14,0" MaxWidth="880" HorizontalAlignment="Left"/></ScrollViewer>
+    </Border>
   </DockPanel>
 </Window>
 '@.Replace('STYLES', $script:Styles)
-    $w = New-XamlWindow $x $script:Window
+    $w = New-XamlWindow $x $Owner
     $w.Title = "$script:AppName Help"
-    $tb = $w.FindName('HelpText')
+    $pages = [ordered]@{}
+    $name = ''
     foreach ($line in ($script:HelpText -split "`r?`n")) {
-        if ($tb.Inlines.Count) { $tb.Inlines.Add((New-Object Windows.Documents.LineBreak)) }
-        $run = New-Object Windows.Documents.Run $line
-        if ($line -cmatch '^[0-9. ]*[A-Z][A-Z ]+$') { $run.FontWeight = 'SemiBold'; $run.Foreground = Get-Brush 'Accent' }
-        $tb.Inlines.Add($run)
+        if ($line -match '^=== (.+)$') { $name = $Matches[1]; $pages[$name] = New-Object System.Collections.Generic.List[string]; continue }
+        if ($name) { $pages[$name].Add($line) }
     }
+    $state = @{ Window = $w; Pages = $pages; Host = $w.FindName('HelpHost'); Scroll = $w.FindName('HelpScroll'); Tabs = $w.FindName('HelpTabs'); Buttons = @{} }
+    $state.Show = {
+        param($st, [string]$Page)
+        $hostPanel = $st.Host
+        $hostPanel.Children.Clear()
+        foreach ($k in $st.Buttons.Keys) {
+            $b = $st.Buttons[$k]
+            if ($k -eq $Page) { $b.Style = $st.Window.FindResource('Accent') } else { $b.ClearValue([Windows.FrameworkElement]::StyleProperty) }
+        }
+        $title = New-Object Windows.Controls.TextBlock
+        $title.Text = $Page; $title.FontSize = 22; $title.FontWeight = 'SemiBold'; $title.Margin = '0,0,0,4'
+        [void]$hostPanel.Children.Add($title)
+        foreach ($line in $st.Pages[$Page]) {
+            if (-not $line.Trim()) { continue }
+            $tb = New-Object Windows.Controls.TextBlock
+            $tb.TextWrapping = 'Wrap'; $tb.LineHeight = 22
+            if ($line -match '^## (.+)$') {
+                $tb.Text = $Matches[1]; $tb.FontWeight = 'SemiBold'; $tb.FontSize = 16; $tb.Foreground = Get-Brush 'Accent'; $tb.Margin = '0,16,0,6'
+                [void]$hostPanel.Children.Add($tb); continue
+            }
+            $mark = ''
+            if ($line -match '^(\d+)\. (.+)$') { $mark = "$($Matches[1])."; $line = $Matches[2] }
+            elseif ($line -match '^- (.+)$') { $mark = [string][char]0x2022; $line = $Matches[1] }
+            if ($mark) {
+                $row = New-Object Windows.Controls.DockPanel
+                $row.Margin = '6,2,0,4'
+                $m = New-Object Windows.Controls.TextBlock
+                $m.Text = $mark; $m.Width = 26; $m.Foreground = Get-Brush 'Accent'; $m.FontWeight = 'SemiBold'; $m.LineHeight = 22
+                [Windows.Controls.DockPanel]::SetDock($m, 'Left')
+                $tb.Text = $line
+                [void]$row.Children.Add($m); [void]$row.Children.Add($tb)
+                [void]$hostPanel.Children.Add($row); continue
+            }
+            $tb.Text = $line; $tb.Margin = '0,0,0,6'
+            [void]$hostPanel.Children.Add($tb)
+        }
+        $st.Scroll.ScrollToTop()
+    }
+    foreach ($p in $pages.Keys) {
+        $b = New-Object Windows.Controls.Button
+        $b.Content = $p; $b.Margin = '0,0,8,8'; $b.MinWidth = 90; $b.Tag = @{ St = $state; Page = $p }
+        $b.Add_Click({ & $this.Tag.St.Show $this.Tag.St $this.Tag.Page })
+        $state.Buttons[$p] = $b
+        [void]$state.Tabs.Children.Add($b)
+    }
+    if (-not $pages.Contains($Topic)) { $Topic = @($pages.Keys)[0] }
+    & $state.Show $state $Topic
     $w.FindName('HelpClose').Add_Click({ [Windows.Window]::GetWindow($this).Close() })
     [void]$w.ShowDialog()
 }
